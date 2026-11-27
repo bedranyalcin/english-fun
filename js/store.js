@@ -106,6 +106,8 @@ const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform
 const Say = {
   voice: null, voices: 0, cur: null, started: false, err: '', warned: false,
   init() {
+    /* iOS Safari 16.4+: sesi "medya" sayarak yan sessiz düğmesini yok say */
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* geç */ }
     if (!('speechSynthesis' in window)) return;
     const pick = () => {
       const vs = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));

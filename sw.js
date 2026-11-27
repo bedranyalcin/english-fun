@@ -1,6 +1,6 @@
 /* Çevrimdışı çalışma: önce önbellek, arkada güncelle (stale-while-revalidate).
    Dosya değiştirince VERSION'u artırmak yeterli. */
-const VERSION = 'eylul-eng-v2';
+const VERSION = 'eylul-eng-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'css/style.css',
   'js/words.js', 'js/art.js', 'js/store.js', 'js/games.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png'];
