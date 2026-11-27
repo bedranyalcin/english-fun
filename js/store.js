@@ -102,26 +102,47 @@ const Snd = (() => {
 })();
 
 /* ---------- İngilizce sesli okuma ---------- */
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const Say = {
-  voice: null,
+  voice: null, voices: 0, cur: null, started: false, err: '', warned: false,
   init() {
     if (!('speechSynthesis' in window)) return;
     const pick = () => {
       const vs = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+      this.voices = vs.length;
       this.voice = vs.find(v => /en[-_]US/i.test(v.lang) && /(Google|Samantha|Natural|Aria|Jenny)/i.test(v.name))
         || vs.find(v => /en[-_]US/i.test(v.lang)) || vs[0] || null;
     };
     pick(); speechSynthesis.onvoiceschanged = pick;
+    /* iOS: ilk dokunuşta konuşma motorunu "uyandır" (sessiz boş cümle) */
+    const warm = () => {
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* geç */ }
+      ['touchend', 'click'].forEach(ev => document.removeEventListener(ev, warm, true));
+    };
+    ['touchend', 'click'].forEach(ev => document.addEventListener(ev, warm, true));
   },
-  say(text) {
-    if (!Store.d.speak || !('speechSynthesis' in window)) return;
+  say(text, onResult) {
+    if (!Store.d.speak || !('speechSynthesis' in window)) { if (onResult) onResult(false, 'desteklenmiyor'); return; }
     try {
-      speechSynthesis.cancel();
+      const ss = speechSynthesis;
+      if (ss.speaking || ss.pending) ss.cancel();   // iOS'ta boşken cancel() konuşmayı yutabiliyor
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US'; u.rate = 0.8; u.pitch = 1.05;
-      if (this.voice) u.voice = this.voice;
-      speechSynthesis.speak(u);
-    } catch (e) { /* sessizce geç */ }
+      u.lang = 'en-US'; u.rate = 0.8; u.pitch = 1;
+      if (this.voice && !IS_IOS) u.voice = this.voice;  // iOS'ta sistem varsayılanı daha güvenilir
+      this.started = false; this.err = '';
+      u.onstart = () => { this.started = true; };
+      u.onerror = e => { this.err = e.error || 'hata'; };
+      this.cur = u;                                  // çöp toplayıcı yutmasın
+      ss.resume();
+      ss.speak(u);
+      setTimeout(() => {
+        if (onResult) onResult(this.started, this.err);
+        else if (!this.started && !this.warned) {
+          this.warned = true;
+          toast('🔇 Ses gelmiyorsa: telefonun yan sessiz düğmesini kapat ve ses seviyesini aç');
+        }
+      }, 1500);
+    } catch (e) { if (onResult) onResult(false, String(e)); }
   }
 };
 

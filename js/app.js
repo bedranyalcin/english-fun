@@ -184,6 +184,7 @@ const App = {
       <label class="set chk"><input type="checkbox" id="sn" ${d.sound ? 'checked' : ''}> Ses efektleri</label>
       <label class="set chk"><input type="checkbox" id="sp" ${d.speak ? 'checked' : ''}> İngilizce sesli okuma</label>
       <button class="btn ghost" id="tst">🔊 Sesli okumayı dene</button>
+      <div class="info" id="diag">Ses durumu: dene butonuna bas.</div>
       ${this.installEvt ? '<button class="btn primary" id="inst">📲 Uygulamayı telefona yükle</button>' : ''}
       <div class="info"><b>Ana ekrana ekleme:</b><br>Android (Chrome): ⋮ menü → "Ana ekrana ekle" / "Uygulamayı yükle".<br>iPhone/iPad (Safari): Paylaş ⬆️ → "Ana Ekrana Ekle".<br>Bir kez internetle açıldıktan sonra internetsiz de çalışır.</div>
       <h3>Kelime ilerlemesi</h3>
@@ -193,7 +194,13 @@ const App = {
     $('#nm').onchange = e => { d.name = e.target.value.trim() || 'Eylül'; Store.save(); };
     $('#sn').onchange = e => { d.sound = e.target.checked; Store.save(); };
     $('#sp').onchange = e => { d.speak = e.target.checked; Store.save(); };
-    $('#tst').onclick = () => Say.say('Hello! Let us learn English.');
+    $('#tst').onclick = () => {
+      const dg = $('#diag'); dg.textContent = 'Deneniyor…';
+      Say.say('Hello! Let us learn English.', (ok, err) => {
+        dg.innerHTML = (ok ? '✅ Ses başladı.' : '❌ Ses başlamadı' + (err ? ' (' + esc(err) + ')' : '') + '. Telefonun yan sessiz düğmesini kapat, ses seviyesini aç, Safari\'yi tamamen kapatıp yeniden aç.')
+          + '<br><small>İngilizce ses sayısı: ' + Say.voices + (Say.voice ? ' · ' + esc(Say.voice.name) : '') + ' · ' + (IS_IOS ? 'iOS' : 'diğer') + '</small>';
+      });
+    };
     const inst = $('#inst'); if (inst) inst.onclick = () => { this.installEvt.prompt(); };
     $('#rst').onclick = () => { if (confirm('Tüm ilerleme silinecek. Emin misin?')) { Store.reset(); this.home(); } };
   }
